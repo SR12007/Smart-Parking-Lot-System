@@ -1,0 +1,118 @@
+import java.util.*;
+import java.io.*;
+import java.time.*;
+import java.time.temporal.ChronoUnit;
+
+public class SmartParkingLot {
+
+    // ===== Custom Exception =====
+    static class VehicleNotFoundException extends Exception {
+        VehicleNotFoundException(String msg) {
+            super(msg);
+        }
+    }
+
+    // ===== Vehicle Class =====
+    static class Vehicle {
+        String vehicleNumber;
+        LocalDateTime entryTime;
+
+        Vehicle(String vehicleNumber) {
+            this.vehicleNumber = vehicleNumber;
+            this.entryTime = LocalDateTime.now();
+        }
+    }
+
+    // ===== Parking Lot Manager =====
+    static class ParkingLot {
+        Map<String, Vehicle> parkedVehicles = new HashMap<>();
+        final double RATE_PER_HOUR = 50.0;
+        final String FILE_NAME = "parking_records.txt";
+
+        // Add vehicle
+        void addVehicle(String vehicleNumber) throws IOException {
+            Vehicle vehicle = new Vehicle(vehicleNumber);
+            parkedVehicles.put(vehicleNumber, vehicle);
+            saveToFile("IN: " + vehicleNumber + " at " + vehicle.entryTime);
+            System.out.println("Parking Ticket Generated for Vehicle: " + vehicleNumber);
+        }
+
+        // Remove vehicle
+        void removeVehicle(String vehicleNumber)
+                throws VehicleNotFoundException, IOException {
+
+            if (!parkedVehicles.containsKey(vehicleNumber)) {
+                throw new VehicleNotFoundException("Vehicle not found in parking lot!");
+            }
+
+            Vehicle vehicle = parkedVehicles.remove(vehicleNumber);
+            LocalDateTime exitTime = LocalDateTime.now();
+
+            long hours = ChronoUnit.HOURS.between(vehicle.entryTime, exitTime);
+            if (hours == 0) hours = 1;
+
+            double charges = hours * RATE_PER_HOUR;
+
+            saveToFile("OUT: " + vehicleNumber +
+                    " | Entry: " + vehicle.entryTime +
+                    " | Exit: " + exitTime +
+                    " | Charge: ₹" + charges);
+
+            System.out.println("Vehicle Removed: " + vehicleNumber);
+            System.out.println("Parking Duration: " + hours + " hour(s)");
+            System.out.println("Total Charges: ₹" + charges);
+        }
+
+        // File handling
+        void saveToFile(String record) throws IOException {
+            FileWriter fw = new FileWriter(FILE_NAME, true);
+            fw.write(record + "\n");
+            fw.close();
+        }
+    }
+
+    // ===== Main Method =====
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        ParkingLot parkingLot = new ParkingLot();
+
+        while (true) {
+            System.out.println("\n--- Smart Parking Lot System ---");
+            System.out.println("1. Add Vehicle");
+            System.out.println("2. Remove Vehicle");
+            System.out.println("3. Exit");
+            System.out.print("Choose option: ");
+
+            int choice = sc.nextInt();
+            sc.nextLine();
+
+            try {
+                switch (choice) {
+                    case 1:
+                        System.out.print("Enter Vehicle Number: ");
+                        String vehicleIn = sc.nextLine();
+                        parkingLot.addVehicle(vehicleIn);
+                        break;
+
+                    case 2:
+                        System.out.print("Enter Vehicle Number: ");
+                        String vehicleOut = sc.nextLine();
+                        parkingLot.removeVehicle(vehicleOut);
+                        break;
+
+                    case 3:
+                        System.out.println("Exiting System...");
+                        sc.close();
+                        return;
+
+                    default:
+                        System.out.println("Invalid choice!");
+                }
+            } catch (VehicleNotFoundException e) {
+                System.out.println("Error: " + e.getMessage());
+            } catch (IOException e) {
+                System.out.println("File Error: " + e.getMessage());
+            }
+        }
+    }
+}
